@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Face Value: the emoji feelings game</title>
+<meta name="claude:search" content="An emoji quiz game for learning what face emojis mean and the emotions behind them. Guess the feeling, match faces to situations, play a timed rush, and browse a face dictionary. Bright, playful design with points, streaks, levels and saved high scores.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#ffd84d;--card:#fffdf4;--ink:#2b1c4d;--pop:#6a3df0;--on:#fff;--good:#bff0c4;--bad:#ffc4cf}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#21153d;--card:#32225a;--ink:#fff3c4;--pop:#ffd84d;--on:#21153d;--good:#1f6b3a;--bad:#8a2942}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#21153d;--card:#32225a;--ink:#fff3c4;--pop:#ffd84d;--on:#21153d;--good:#1f6b3a;--bad:#8a2942}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;text-align:center}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1,h2,button{font-family:"Baloo 2",system-ui,sans-serif}
+h1{margin:0;font-size:2.4rem;line-height:1.1}
+button{font-size:1rem;font-weight:600;color:var(--ink);background:var(--card);border:3px solid var(--ink);border-radius:1rem;padding:.55rem .8rem;box-shadow:0 4px 0 var(--ink);cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:none}
+button:focus-visible{outline:3px dashed var(--pop);outline-offset:3px}
+button:disabled{cursor:default}
+.on{background:var(--pop);color:var(--on)}
+.row{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin:.8rem 0}
+.face{font-size:min(9rem,38vw);line-height:1.25}
+.big{animation:pop .35s}
+@keyframes pop{from{transform:scale(.4) rotate(-20deg)}}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.opts.faces button{font-size:3rem}
+button.good{background:var(--good)}button.bad{background:var(--bad)}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:1.2rem;padding:.8rem 1rem;margin:.9rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.2rem,1fr));gap:.6rem}
+.grid button{font-size:2rem;padding:.3rem}
+.rain{position:fixed;top:-3rem;font-size:2rem;pointer-events:none;animation:fall 1.6s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.big,.rain{animation:none}.rain{display:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Face Value</h1>
+<div>Read the face. Find the feeling.</div>
+<div class="card" id="stats"></div>
+<nav class="row" id="nav"></nav>
+<section id="view" aria-live="polite"></section>
+<div class="row"><button id="snd"></button><button id="reset">Reset progress</button></div>
+</main>
+<script>
+// face | name | emotion | meaning | situation
+const E=`😀|Grinning face|Happiness|Cheerful and friendly.|Your friend greets you on a sunny morning.
+😂|Tears of joy|Hilarity|Something is extremely funny.|Your friend tells the funniest joke ever.
+😅|Grinning with sweat|Relief|A nervous laugh after a close call.|You almost dropped your phone but caught it.
+😊|Smiling eyes|Contentment|Warm, pleased or a little shy.|Someone says something kind about you.
+😍|Heart eyes|Adoration|You love what you see.|You see the cutest puppy.
+🥰|Smiling with hearts|Feeling loved|Affection and warmth.|Your family surprises you with a sweet note.
+😎|Sunglasses|Confidence|Feeling cool and relaxed.|You finish a hard task with ease.
+🤩|Star-struck|Excitement|Amazed and thrilled.|You meet your favourite singer.
+😌|Relieved face|Calm relief|Peaceful after worry has passed.|Your exams are finally over.
+😏|Smirking face|Smugness|Sly, cheeky or teasing.|You know a secret your friend does not.
+🙃|Upside-down face|Irony|Silly, or “this is fine” when it is not.|It rains right after you wash your bike.
+🥲|Smiling with tear|Bittersweet|Happy and sad together.|Your best friend moves away for a dream job.
+😢|Crying face|Sadness|Hurt or disappointed.|You lose your favourite keychain.
+😭|Loudly crying|Overwhelm|Very intense sadness, or sometimes joy or laughter.|Your saved game gets deleted.
+🥺|Pleading face|Longing|Begging, or deeply touched.|You ask for one more slice of cake.
+😡|Enraged face|Anger|Really mad.|Someone breaks your things on purpose.
+😤|Steam from nose|Frustration|Fed up, or sometimes proud and determined.|You fail a level five times and refuse to quit.
+😱|Screaming in fear|Terror|Shocked and scared.|A huge spider lands on your arm.
+😳|Flushed face|Embarrassment|Caught off guard or awkward.|You call your teacher “Mum”.
+😬|Grimacing face|Awkwardness|Tense or “oops”.|You send a message to the wrong person.
+🙄|Rolling eyes|Annoyance|Disbelief or “not again”.|Someone tells the same excuse again.
+😑|Expressionless|Unimpressed|Flat, with no patience left.|The video buffers for the tenth time.
+🤔|Thinking face|Curiosity|Wondering or doubting.|You try to solve a riddle.
+😴|Sleeping face|Sleepiness|Tired, asleep or bored.|It is 2 a.m. and you are still studying.
+🤢|Nauseated face|Disgust|Sick or grossed out.|You smell spoiled milk.
+🫠|Melting face|Overheated or ashamed|Melting from heat, stress or embarrassment.|You wave back at someone who was not waving at you.
+🫣|Peeking face|Nervous curiosity|Scared to look but you want to.|You check your exam result.
+😃|Big eyes grin|Eager joy|Happy and full of energy.|You hear that today is a holiday.
+😄|Grin with smiling eyes|Delight|Openly and warmly happy.|Your cousin arrives for the festival.
+😁|Beaming face|Pride|A wide, pleased grin.|You show off your brand-new haircut.
+😆|Squinting laugh|Amusement|Laughing with eyes shut tight.|Your friend does a silly dance.
+🤣|Rolling on the floor|Uncontrollable laughter|Laughing so hard you fall over.|Your whole class cannot stop giggling.
+🙂|Slight smile|Politeness|Mildly friendly, sometimes hiding annoyance.|You greet a stranger in a lift.
+😉|Winking face|Playfulness|Joking or sharing a secret.|You hint that a surprise is coming.
+😇|Smiling with halo|Innocence|“I did nothing wrong.”|The cake is gone and you act like an angel.
+😘|Blowing a kiss|Affection|Sending love or a warm goodbye.|You say goodnight to someone dear.
+😋|Savouring food|Enjoying tasty food|Yummy.|Your favourite momos arrive hot.
+😜|Winking with tongue|Cheekiness|Teasing or being silly.|You play a harmless prank.
+🤪|Zany face|Wildness|Goofy and over the top.|You have had far too much sugar.
+🤑|Money-mouth face|Money excitement|Thinking about money.|You get your first salary.
+🤗|Hugging face|Comfort and welcome|Offering a hug.|A friend needs support.
+🤭|Hand over mouth|Giggly surprise|A shy laugh or “oops”.|You overhear a funny slip of the tongue.
+🤫|Shushing face|Secrecy|Keep quiet.|You are planning a surprise party.
+🤐|Zipper mouth|Keeping silent|My lips are sealed.|You promise not to tell.
+🤨|Raised eyebrow|Suspicion|Doubting what you hear.|Your brother says he cleaned the whole house.
+😐|Neutral face|Indifference|No strong feeling either way.|Someone asks which of two plain socks you like.
+😶|No mouth|Speechlessness|No words at all.|You are too stunned to reply.
+😒|Unamused face|Displeasure|Not happy and not impressed.|Your sibling takes your seat again.
+😔|Pensive face|Regret|Quietly sorry and thoughtful.|You wish you had not said something.
+😪|Sleepy face|Drowsiness|Nodding off.|You can barely stay awake in a meeting.
+🤤|Drooling face|Craving|Wanting something badly, often food.|You smell fresh pizza.
+😷|Medical mask|Being unwell or careful|Ill, or avoiding germs.|You have a cough and visit a clinic.
+🤒|Thermometer face|Feverishness|Having a temperature.|You stay home with the flu.
+🤕|Head bandage|Feeling hurt|Injured.|You bump your head on a door.
+🤮|Vomiting face|Revulsion|Extremely sick or disgusted.|A boat ride turns your stomach badly.
+🤧|Sneezing face|Having a cold|Sneezing or allergies.|Dust makes you sneeze again and again.
+🥵|Hot face|Feeling too hot|Sweating in the heat.|You walk outside at noon in summer.
+🥶|Cold face|Freezing|Very cold.|You forget your jacket in winter.
+🥴|Woozy face|Dizziness|Confused or unsteady.|You step off a spinning ride.
+🤯|Exploding head|Mind blown|Shocked by something amazing.|You learn an unbelievable science fact.
+🥳|Partying face|Celebration|Time to party.|It is your birthday.
+🤓|Nerd face|Studious enthusiasm|Loving facts and learning.|You explain your favourite topic in detail.
+🧐|Monocle face|Scrutiny|Looking very closely.|You inspect a bill for mistakes.
+😕|Confused face|Confusion|Not sure what is going on.|The instructions make no sense.
+😟|Worried face|Worry|Concerned something is wrong.|A friend has not replied all day.
+😮|Open mouth|Surprise|“Oh!”|You hear unexpected news.
+😲|Astonished face|Astonishment|Very surprised.|A magician makes a coin vanish.
+😨|Fearful face|Fear|Scared.|You hear a strange noise at night.
+😰|Anxious with sweat|Anxiety|Nervous and stressed.|You are next to speak on stage.
+😥|Sad but relieved|Disappointed relief|It was bad, but could be worse.|You pass, but barely.
+😓|Downcast with sweat|Feeling defeated|Tired and let down by effort.|Your hard work needs to be redone.
+😞|Disappointed face|Disappointment|Let down.|Your trip is cancelled.
+😣|Persevering face|Struggle|Pushing through difficulty.|You hold one last exercise pose.
+😩|Weary face|Exasperation|“I can’t take this.”|A third surprise assignment appears.
+😫|Tired face|Exhaustion|Completely worn out.|You finish a double shift.
+🥱|Yawning face|Boredom|Bored or ready for bed.|A speech goes on for two hours.
+😠|Angry face|Irritation|Cross or upset.|Someone cuts in front of you in a queue.
+🤬|Symbols on mouth|Fury|So angry you could swear.|Your laptop crashes before you save.
+😈|Smiling with horns|Mischief|Up to something naughty.|You hide your friend’s snack as a joke.`.split("\n").map(l=>{const [f,n,e,m,s]=l.split("|");return{f,n,e,m,s}});
+const KEY="faceValueSave";
+let S={score:0,best:0,streak:0,rush:0,seen:[],sound:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id),view=$("view");
+const mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+const modes={feel:"Guess the feeling",story:"Story match",rush:"60s rush",learn:"Dictionary"};
+let mode="feel",timer,time,pts,last,ac;
+function stats(){
+const lv=Math.floor(S.score/100),titles=["Face rookie","Mood spotter","Feeling finder","Emotion expert","Emoji legend"];
+$("stats").innerHTML=`<b>⭐ ${S.score} points &nbsp; 🔥 ${S.streak} streak &nbsp; 🏆 best ${S.best}</b><br>Level ${lv+1}: ${titles[Math.min(lv,4)]}. ${S.seen.length}/${E.length} faces learned. Rush record ${S.rush}.`;
+$("snd").textContent=S.sound?"Sound on":"Sound off"}
+function beep(ok){if(!S.sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?740:180;g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.15)}catch(e){}}
+function rain(f){for(let i=0;i<14;i++){const d=document.createElement("div");d.className="rain";d.textContent=f;d.style.left=Math.random()*95+"vw";d.style.animationDelay=Math.random()*.5+"s";document.body.append(d);setTimeout(()=>d.remove(),2300)}}
+function go(m){mode=m;clearInterval(timer);
+[...$("nav").children].forEach(b=>b.className=b.dataset.m===m?"on":"");
+if(m==="learn")return learn();
+if(m==="rush"){view.innerHTML='<div class="card">Answer as many as you can in 60 seconds. A wrong answer costs 3 seconds.</div><button class="on" id="start">Start rush</button>';
+$("start").onclick=()=>{time=60;pts=0;timer=setInterval(()=>{time--;tick()},1000);ask()};return}
+ask()}
+function tick(){if(time<=0){clearInterval(timer);const rec=pts>S.rush;if(rec){S.rush=pts;rain("🏆")}save();stats();
+view.innerHTML=`<div class="face">${rec?"🤩":"😊"}</div><h2>Time’s up: ${pts} correct${rec?", a new record":""}</h2><button class="on" id="again">Play again</button>`;$("again").onclick=()=>go("rush")}
+else if($("clock"))$("clock").textContent="⏱ "+time+"s, "+pts+" correct"}
+function ask(){
+let a;do a=E[Math.random()*E.length|0];while(a===last);last=a;
+const story=mode==="story",opts=mix([a,...mix(E.filter(x=>x!==a)).slice(0,3)]);
+view.innerHTML=(mode==="rush"?'<h2 id="clock"></h2>':"")+(story?`<div class="card"><h2>${a.s}</h2>Which face fits best?</div>`:`<div class="face big">${a.f}</div><h2>What is this face feeling?</h2>`)+`<div class="opts ${story?"faces":""}"></div><div class="row"></div><div id="info"></div>`;
+if(mode==="rush")tick();
+const box=view.querySelector(".opts"),row=view.querySelector(".row");
+opts.forEach(o=>{const b=document.createElement("button");b.textContent=story?o.f:o.e;if(story)b.setAttribute("aria-label",o.n);b.o=o;b.onclick=()=>answer(a,b,box,row);box.append(b)});
+if(mode!=="rush"){const h=document.createElement("button");h.textContent="50/50 hint (half points)";h.onclick=()=>{mix([...box.children].filter(b=>b.o!==a)).slice(0,2).forEach(b=>{b.disabled=true;b.style.opacity=.25});box.dataset.hint=1;h.remove()};row.append(h)}}
+function answer(a,b,box,row){
+const ok=b.o===a;[...box.children].forEach(x=>{x.disabled=true;if(x.o===a)x.className="good"});if(!ok)b.className="bad";
+let gain=0;
+if(ok){S.streak++;S.best=Math.max(S.best,S.streak);gain=box.dataset.hint?5:10+Math.min(S.streak-1,5)*2;S.score+=gain;if(!S.seen.includes(a.f))S.seen.push(a.f);if(mode==="rush")pts++;if(S.streak%5===0)rain(a.f)}
+else{S.streak=0;if(mode==="rush")time-=3}
+beep(ok);save();stats();row.innerHTML="";
+if(mode==="rush"){const t=time;setTimeout(()=>{if(mode==="rush"&&time>0&&box.isConnected)ask()},700);if(t<=0)tick();return}
+$("info").innerHTML=`<div class="card"><h2>${ok?"Correct, +"+gain:"Not this time"}</h2><div style="font-size:3rem">${a.f}</div><b>${a.n}: ${a.e}</b><br>${a.m}<br><i>Example: ${a.s}</i></div>`;
+const n=document.createElement("button");n.className="on";n.textContent="Next face";n.onclick=ask;row.append(n);$("info").after(row);n.focus({preventScroll:true})}
+function learn(){view.innerHTML='<div id="info" class="card">Tap a face to learn it. Meanings can change between friends and cultures.</div><div class="grid"></div>';
+E.forEach(a=>{const b=document.createElement("button");b.textContent=a.f;b.setAttribute("aria-label",a.n);b.onclick=()=>{$("info").innerHTML=`<div class="face big">${a.f}</div><b>${a.n}: ${a.e}</b><br>${a.m}<br><i>Example: ${a.s}</i>`;$("info").scrollIntoView({block:"nearest"})};view.lastChild.append(b)})}
+for(const [m,t] of Object.entries(modes)){const b=document.createElement("button");b.textContent=t;b.dataset.m=m;b.onclick=()=>go(m);$("nav").append(b)}
+$("snd").onclick=()=>{S.sound=!S.sound;save();stats()};
+let armed;$("reset").onclick=e=>{const b=e.target;if(!armed){armed=true;b.textContent="Tap again to erase";setTimeout(()=>{armed=false;b.textContent="Reset progress"},3000);return}
+armed=false;b.textContent="Reset progress";Object.assign(S,{score:0,best:0,streak:0,rush:0,seen:[]});save();stats();go(mode)};
+stats();go("feel");
+</script>
+</body>
+</html>
